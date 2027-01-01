@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>حساب المقاولات</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="حساب المقاولات" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f1115; --card: #171a21; --card2: #1e232d; --txt: #f3f4f6;
+      --muted: #9ca3af; --acc: #22c55e; --acc-txt: #06140b; --danger: #ef4444; --line: #282e3b;
+      --blue: #38bdf8; --purple: #a78bfa; --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: rgba(34,197,94,.25); }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--txt); height: 100%; overflow: hidden; }
+    .app-shell { display: flex; flex-direction: column; height: 100dvh; height: 100vh; padding-top: env(safe-area-inset-top); }
+    .app-header { flex: 0 0 auto; padding: 10px 12px 6px; background: var(--bg); border-bottom: 1px solid rgba(255,255,255,.04); z-index: 20; }
+    .job-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: nowrap; }
+    .job-picker-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--card2); color: var(--txt); border: 1px solid rgba(56,189,248,.45); padding: 9px 11px; border-radius: 10px; font-size: 13px; font-weight: 700; text-align: right; }
+    .job-picker-btn span.lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .job-picker-btn span.cnt { font-size: 11px; color: #7dd3fc; background: rgba(56,189,248,.14); padding: 2px 7px; border-radius: 999px; flex-shrink: 0; }
+    .job-bar .new-job-btn { width: auto; padding: 9px 11px; white-space: nowrap; font-size: 13px; flex-shrink: 0; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    h1 { font-size: 18px; margin: 0; }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+    .badge { font-size: 12px; color: var(--acc); background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+
+    .pager {
+      flex: 1 1 auto;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+    .pager::-webkit-scrollbar { display: none; }
+    .page {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      padding: 10px 12px calc(86px + env(safe-area-inset-bottom));
+    }
+
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px; }
+    .stat.c-blue { border-color: rgba(56,189,248,.48); background: linear-gradient(145deg, rgba(56,189,248,.13), var(--card)); }
+    .stat.c-blue .val { color: #7dd3fc; }
+    .stat.c-purple { border-color: rgba(167,139,250,.48); background: linear-gradient(145deg, rgba(167,139,250,.13), var(--card)); }
+    .stat.c-purple .val { color: #c4b5fd; }
+    .stat.c-amber { border-color: rgba(251,191,36,.48); background: linear-gradient(145deg, rgba(251,191,36,.13), var(--card)); }
+    .stat.c-amber .val { color: #fde68a; }
+    .stat.c-green { border-color: rgba(34,197,94,.55); background: linear-gradient(145deg, rgba(34,197,94,.16), var(--card)); }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+    .stat .val { font-size: 18px; font-weight: 700; margin-top: 4px; direction: ltr; text-align: right; }
+    .stat.c-green .val { font-size: 21px; color: #86efac; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .carp-picker-box { background: #141820; border: 1.5px solid rgba(56,189,248,.52); border-radius: 14px; padding: 12px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.22); }
+    .carp-active-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(34,197,94,.16); border: 1px solid rgba(34,197,94,.5); color: #86efac; font-size: 13px; font-weight: 700; }
+    .zone-box { background: #141820; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .zone-top { border-color: rgba(56,189,248,.42); box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+    .zone-mid { border-color: rgba(167,139,250,.42); }
+    .zone-meters { border-color: rgba(251,191,36,.42); background: #13171f; margin-top: 10px; }
+    .card-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field-lbl { font-size: 11px; color: var(--muted); }
+    .full { grid-column: 1 / -1; }
+    input, select, button, textarea { width: 100%; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--txt); font-size: 16px; }
+    .in-blue { border-color: rgba(56,189,248,.55); background: rgba(56,189,248,.06); color: #e0f2fe; }
+    .in-purple { border-color: rgba(167,139,250,.55); background: rgba(167,139,250,.06); color: #ede9fe; }
+    .in-amber { border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.06); color: #fef3c7; }
+    .num-in { direction: ltr; text-align: left; }
+    button { background: var(--acc); color: var(--acc-txt); font-weight: 700; border: none; cursor: pointer; touch-action: manipulation; font-size: 14px; }
+    button.sec { background: var(--card2); color: var(--txt); border: 1px solid var(--line); }
+    button.danger { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    button.danger-solid { background: #dc2626; color: #fff; border: 1px solid #f87171; }
+    button.sm { width: auto; padding: 5px 9px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+    button.wa-btn { background: linear-gradient(135deg, #16a34a, #22c55e); color: #052e16; border: 1px solid rgba(134,239,172,.55); box-shadow: 0 4px 14px rgba(34,197,94,.22); }
+    .wa-wrap { display: inline-flex; align-items: center; padding: 2px; border-radius: 10px; background: rgba(34,197,94,.16); border: 1px solid rgba(34,197,94,.5); }
+    .client-head-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .client-head-kpi { border-radius: 12px; padding: 11px; border: 1px solid var(--line); background: var(--card2); }
+    .client-head-kpi span { display: block; font-size: 12px; color: #e5e7eb; }
+    .client-head-kpi strong { direction: ltr; display: block; text-align: right; margin-top: 4px; font-size: 18px; font-weight: 800; }
+    .kpi-blue { border-color: rgba(56,189,248,.52); background: linear-gradient(145deg, rgba(56,189,248,.16), var(--card2)); }
+    .kpi-blue strong { color: #7dd3fc; }
+    .kpi-purple { border-color: rgba(167,139,250,.52); background: linear-gradient(145deg, rgba(167,139,250,.16), var(--card2)); }
+    .kpi-purple strong { color: #c4b5fd; }
+    .kpi-amber { border-color: rgba(251,191,36,.52); background: linear-gradient(145deg, rgba(251,191,36,.16), var(--card2)); }
+    .kpi-amber strong { color: #fde68a; }
+    .kpi-green { border-color: var(--acc); background: linear-gradient(145deg, rgba(34,197,94,.2), var(--card2)); box-shadow: 0 0 0 1px rgba(34,197,94,.22) inset; }
+    .kpi-green strong { color: #86efac; }
+    .payments-isolated { background: #141820; border: 1.5px solid rgba(34,197,94,.42); border-radius: 14px; padding: 14px; margin-top: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+    .names-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 6px; }
+    .name-btn { background: var(--card2); color: var(--txt); border: 1px solid var(--line); padding: 9px 8px; border-radius: 10px; font-size: 13px; }
+    .name-btn.active { background: var(--acc); color: var(--acc-txt); }
+    .jobs-pick-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .job-pick-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg); color: var(--txt); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; text-align: right; font-size: 14px; }
+    .job-pick-item.active { border-color: var(--acc); background: rgba(34,197,94,.14); color: #86efac; }
+    .due-hero { background: var(--card2); border: 1px solid rgba(34,197,94,.45); border-radius: 12px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .due-hero .big { font-size: 24px; font-weight: 800; color: #86efac; direction: ltr; }
+    .due-hero.is-negative { border-color: rgba(239,68,68,.75); background: linear-gradient(145deg, rgba(239,68,68,.18), var(--card2)); }
+    .due-hero.is-negative .big { color: #fca5a5; }
+    .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .month-btn { background: var(--bg); color: var(--muted); border: 1px solid var(--line); padding: 7px 4px; border-radius: 8px; font-size: 12px; }
+    .month-btn.active { background: rgba(34,197,94,.18); color: var(--txt); border-color: var(--acc); }
+    .weeks-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .week-btn { background: var(--bg); color: var(--muted); border: 1px solid var(--line); padding: 7px 4px; border-radius: 8px; font-size: 12px; }
+    .week-btn.active { background: var(--card2); color: var(--acc); border-color: var(--acc); }
+    .mw-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 8px; }
+    .mw-row button { padding: 9px 6px; font-size: 13px; }
+    .week-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .week-table th, .week-table td { border: 1px solid var(--line); padding: 5px; text-align: center; }
+    .item { background: #141820; border: 1.5px solid rgba(56,189,248,.35); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; font-size: 12px; }
+    .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+    .kpi strong { direction: ltr; display: block; }
+    .pay-list { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+    .pay-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: nowrap; }
+    .pay-info { min-width: 0; flex: 1; }
+    .pay-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hide { display: none !important; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #12151b; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 9999; }
+    .nav button { margin: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 14px 2px; font-size: 12px; }
+    .nav button.active { color: var(--txt); box-shadow: inset 0 2px 0 var(--acc); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10000; }
+    .modal-bg.open { display: flex; }
+    .confirm-bg { z-index: 10050; }
+    .modal { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; max-height: 86vh; overflow-y: auto; }
+    .confirm-text { font-size: 14px; line-height: 1.6; color: var(--txt); margin: 8px 0 14px; }
+    .msg { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; z-index: 10100; text-align: center; }
+    .settings-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 10020; overflow-y: auto; padding: calc(12px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom)); }
+    .report-sheet h2 { margin: 0 0 6px; font-size: 19px; border-bottom: 2px solid #111; padding-bottom: 6px; }
+    .report-sheet h3 { margin: 12px 0 6px; font-size: 14px; background: #f3f4f6; padding: 5px 8px; border-right: 4px solid #111; }
+    .report-summary-stack { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 10px; font-size: 14px; font-weight: 700; }
+    .report-sheet table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+    .report-sheet th, .report-sheet td { border: 1px solid #999; padding: 6px 8px; text-align: right; }
+    .report-sheet th { background: #eee; }
+  </style>
+</head>
+<body>
+  <div class="msg" id="msgBox"></div>
+
+  <div class="app-shell">
+    <div class="app-header">
+      <div class="job-bar" id="jobBar">
+        <button type="button" class="job-picker-btn" onclick="window.openJobPickerModal()">
+          <span class="lbl" id="jobPickerLabel">أصحاب العمل</span>
+          <span class="cnt" id="jobCounter">1/1</span>
+        </button>
+        <button type="button" class="new-job-btn" onclick="window.openJobModal()">+ عمل جديد</button>
+      </div>
+      <div class="topbar">
+        <h1 id="pageTitle">الرئيسية</h1>
+        <div class="top-actions">
+          <button type="button" class="sm sec" id="btnOpenSettings" onclick="window.openSettings()">الإعدادات</button>
+          <span class="badge" id="currencyBadge">⃁</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pager" id="pager">
+      <section class="page" id="tab-home">
+        <div class="zone-box zone-top">
+          <div class="muted">صاحب العمل الحالي</div>
+          <div style="font-size:18px;font-weight:800;margin-top:4px" id="hOwnerName">—</div>
+          <div class="muted" id="hWorkType">—</div>
+          <div class="grid2" style="margin-top:10px;margin-bottom:0">
+            <div class="stat c-blue"><div class="lbl">إجمالي الحساب</div><div class="val" id="hClientAgreed">0 ⃁</div></div>
+            <div class="stat c-purple"><div class="lbl">إجمالي الأمتار</div><div class="val" id="hClientMeters">0 م</div></div>
+            <div class="stat c-amber"><div class="lbl">الواصل من صاحب العمل</div><div class="val" id="hClientPaid">0 ⃁</div></div>
+            <div class="stat c-green"><div class="lbl">المتبقي للمقاول</div><div class="val" id="hClientDue">0 ⃁</div></div>
+          </div>
+        </div>
+        <div class="card"><div class="card-title">آخر الحركات</div><div id="hLogs" class="muted">لا توجد حركات بعد.</div></div>
+      </section>
+
+      <section class="page" id="tab-client">
+        <div class="zone-box zone-top">
+          <div class="client-head-kpis">
+            <div class="client-head-kpi kpi-blue"><span>إجمالي حساب المقاول</span><strong id="clStatAgreed">0 ⃁</strong></div>
+            <div class="client-head-kpi kpi-purple"><span>إجمالي الأمتار</span><strong id="clStatMeters">0 م</strong></div>
+            <div class="client-head-kpi kpi-amber"><span>الواصل من صاحب العمل</span><strong id="clStatPaid">0 ⃁</strong></div>
+            <div class="client-head-kpi kpi-green"><span>المتبقي للمقاول عند صاحب العمل</span><strong id="clStatDue">0 ⃁</strong></div>
+          </div>
+          <button type="button" class="wa-btn full" onclick="window.shareClientReport()">مشاركة واتساب</button>
+        </div>
+
+        <div class="zone-box zone-mid">
+          <div class="card-title">بيانات الاتفاق والتسعير</div>
+          <div class="form-grid">
+            <div class="field"><label class="field-lbl" for="clOwner">اسم صاحب العمل</label><input id="clOwner" placeholder="اسم صاحب العمل" /></div>
+            <div class="field"><label class="field-lbl" for="clWorkType">نوع العمل</label><input id="clWorkType" placeholder="نوع العمل" /></div>
+            <div class="field"><label class="field-lbl" for="clMeterPrice">سعر المتر</label><input id="clMeterPrice" class="num-in in-amber" inputmode="decimal" placeholder="سعر المتر" /></div>
+            <div class="field"><label class="field-lbl" for="clAgreed">جملة حساب المقاول</label><input id="clAgreed" class="num-in in-blue" inputmode="decimal" placeholder="جملة حساب المقاول" /></div>
+            <button type="button" class="full" onclick="window.saveClient()">حفظ الاتفاق والسعر</button>
+          </div>
+
+          <div class="zone-box zone-meters" style="margin-bottom:0">
+            <div class="card-title" style="margin-bottom:6px">إضافة أمتار وجمعها</div>
+            <div class="form-grid">
+              <div class="field"><label class="field-lbl" for="clAddMetersQty">كمية الأمتار</label><input id="clAddMetersQty" class="num-in in-purple" inputmode="decimal" placeholder="كمية الأمتار" /></div>
+              <div class="field"><label class="field-lbl" for="clAddMetersNote">ملاحظة الأمتار</label><input id="clAddMetersNote" placeholder="ملحق، درج، الدور الأخير" /></div>
+              <button type="button" class="full" onclick="window.addClientMeters()">حفظ الأمتار</button>
+            </div>
+            <div class="pay-list" id="clMeterEntriesList"></div>
+          </div>
+        </div>
+
+        <div class="payments-isolated">
+          <div class="card-title">دفعات صاحب العمل</div>
+          <div class="form-grid">
+            <div class="field"><label class="field-lbl" for="clPayAmt">مبلغ الدفعة</label><input id="clPayAmt" class="num-in in-amber" inputmode="decimal" placeholder="مبلغ الدفعة" /></div>
+            <div class="field"><label class="field-lbl" for="clPayDate">تاريخ الدفعة</label><input id="clPayDate" type="date" /></div>
+            <div class="field full"><label class="field-lbl" for="clPayNote">ملاحظة / رقم سند الدفعة</label><input id="clPayNote" placeholder="ملاحظة / رقم سند الدفعة" /></div>
+            <button type="button" class="full" onclick="window.addClientPay()">حفظ الدفعة</button>
+          </div>
+          <div class="pay-list" id="clPaymentsList"></div>
+        </div>
+      </section>
+
+      <section class="page" id="tab-blacksmith">
+        <div class="zone-box zone-top">
+          <div class="item-head">
+            <div class="card-title" style="margin:0">عقود مقاولي الحدادة</div>
+            <button type="button" class="sm" onclick="window.toggleBlackForm()">+ إضافة عقد حدادة</button>
+          </div>
+          <div id="blackAddFormWrap" class="hide" style="margin-top:10px">
+            <div class="form-grid">
+              <div class="field"><label class="field-lbl" for="bName">اسم مقاول الحداد</label><input id="bName" placeholder="اسم مقاول الحداد" /></div>
+              <div class="field"><label class="field-lbl" for="bWorkType">نوع العمل</label><input id="bWorkType" placeholder="نوع العمل" /></div>
+              <div class="field"><label class="field-lbl" for="bMetersBase">الأمتار الأساسية</label><input id="bMetersBase" class="num-in in-purple" inputmode="decimal" placeholder="الأمتار الأساسية" /></div>
+              <div class="field"><label class="field-lbl" for="bPrice">سعر المتر</label><input id="bPrice" class="num-in in-amber" inputmode="decimal" placeholder="سعر المتر" /></div>
+              <button type="button" class="full" onclick="window.addBlack()">حفظ العقد</button>
+            </div>
+          </div>
+        </div>
+        <div id="blackList"></div>
+      </section>
+
+      <section class="page" id="tab-carpenter">
+        <div class="zone-box zone-top">
+          <div class="item-head">
+            <div class="card-title" style="margin:0">كشف النجارين</div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input id="carpCurInput" class="num-in" style="width:74px;padding:5px 8px;font-size:13px" placeholder="⃁" onchange="window.saveCarpCurrency(this.value)" title="عملة النجارين" />
+              <button type="button" class="sm" onclick="window.toggleAddCarpForm()">+ إضافة نجار</button>
+            </div>
+          </div>
+          <div id="carpAddFormWrap" class="hide" style="margin-top:10px">
+            <div class="form-grid">
+              <div class="field full"><label class="field-lbl" for="cName">اسم النجار</label><input id="cName" placeholder="اسم النجار" /></div>
+              <div class="field"><label class="field-lbl" for="cFullRate">تسعيرة يوم كامل</label><input id="cFullRate" class="num-in in-blue" inputmode="decimal" placeholder="تسعيرة يوم كامل" /></div>
+              <div class="field"><label class="field-lbl" for="cAmRate">نص نهار صباح</label><input id="cAmRate" class="num-in in-amber" inputmode="decimal" placeholder="نص نهار صباح" /></div>
+              <div class="field full"><label class="field-lbl" for="cPmRate">نص نهار بعد الظهر</label><input id="cPmRate" class="num-in in-purple" inputmode="decimal" placeholder="نص نهار بعد الظهر" /></div>
+              <button type="button" class="full" onclick="window.addCarp()">حفظ النجار</button>
+            </div>
+          </div>
+        </div>
+        <div class="carp-picker-box" id="carpPickerBox"></div>
+        <div id="carpDetailCard" class="zone-box zone-mid hide"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="settings-overlay hide" id="tab-settings">
+    <div class="zone-box zone-mid">
+      <div class="item-head" style="margin-bottom:10px">
+        <div class="card-title" style="margin:0">إعدادات حساب المقاولات</div>
+        <button type="button" class="sm danger" onclick="window.closeSettings()">إغلاق الإعدادات</button>
+      </div>
+      <div class="form-grid">
+        <div class="field full"><label class="field-lbl" for="setOwner">اسم صاحب العمل</label><input id="setOwner" placeholder="اسم صاحب العمل" /></div>
+        <div class="field full"><label class="field-lbl" for="setCurrency">العملة</label><input id="setCurrency" placeholder="العملة (⃁)" /></div>
+        <button type="button" class="full" onclick="window.saveSettings()">حفظ الإعدادات</button>
+        <button type="button" class="wa-btn full" onclick="window.shareFullReport()">مشاركة واتساب (التقرير الكامل)</button>
+        <button type="button" class="full" onclick="window.downloadBackupFile()">تحميل نسخة احتياطية (ملف JSON شامل النجارين)</button>
+        <label class="full" style="display:block">
+          <span class="field-lbl" style="display:block;margin-bottom:4px">استعادة من ملف JSON</span>
+          <input type="file" accept=".json,application/json" onchange="window.importBackupFile(this)" />
+        </label>
+        <button type="button" class="sec full" onclick="window.exportBackup()">إظهار النص (JSON) للنسخ اليدوي</button>
+        <textarea id="jsonBox" class="full" rows="4" placeholder="نسخة احتياطية JSON"></textarea>
+        <button type="button" class="sec full" onclick="window.importBackup()">استعادة من النص</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="jobPickerModal" onclick="if(event.target===this) window.closeJobPickerModal()">
+    <div class="modal">
+      <div class="item-head">
+        <div class="card-title" style="margin:0">اختر صاحب العمل</div>
+        <button type="button" class="sm danger" onclick="window.closeJobPickerModal()">إغلاق</button>
+      </div>
+      <div class="jobs-pick-list" id="jobsPickList"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg confirm-bg" id="confirmModal">
+    <div class="modal">
+      <div class="card-title" id="confirmTitle">تأكيد الحذف</div>
+      <div class="confirm-text" id="confirmText">هل أنت متأكد من الحذف النهائي؟</div>
+      <div class="form-grid">
+        <button type="button" class="danger-solid" id="confirmYesBtn">تأكيد الحذف</button>
+        <button type="button" class="sec" onclick="window.cancelConfirm()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="newJobModal">
+    <div class="modal">
+      <div class="card-title">فتح عمل جديد</div>
+      <div class="form-grid">
+        <div class="field full"><label class="field-lbl" for="njOwner">اسم صاحب العمل</label><input id="njOwner" placeholder="اسم صاحب العمل" /></div>
+        <div class="field full"><label class="field-lbl" for="njWorkType">نوع العمل</label><input id="njWorkType" placeholder="نوع العمل" /></div>
+        <button type="button" onclick="window.createJob()">فتح العمل</button>
+        <button type="button" class="sec" onclick="window.closeJobModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="editCarpModal">
+    <div class="modal">
+      <div class="card-title">تعديل بيانات وتسعيرات النجار</div>
+      <div class="form-grid">
+        <div class="field full"><label class="field-lbl" for="ecName">اسم النجار</label><input id="ecName" /></div>
+        <div class="field"><label class="field-lbl" for="ecFull">تسعيرة يوم كامل</label><input id="ecFull" class="num-in" inputmode="decimal" /></div>
+        <div class="field"><label class="field-lbl" for="ecAm">نص نهار صباح</label><input id="ecAm" class="num-in" inputmode="decimal" /></div>
+        <div class="field full"><label class="field-lbl" for="ecPm">نص نهار بعد الظهر</label><input id="ecPm" class="num-in" inputmode="decimal" /></div>
+        <button type="button" onclick="window.saveCarpEdit()">حفظ التعديل</button>
+        <button type="button" class="sec" onclick="window.closeEditCarp()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="editMeterModal">
+    <div class="modal">
+      <div class="card-title" id="editMeterTitle">تعديل إضافة الأمتار</div>
+      <div class="form-grid">
+        <div class="field full"><label class="field-lbl" for="emQty">كمية الأمتار</label><input id="emQty" class="num-in" inputmode="decimal" /></div>
+        <div class="field full"><label class="field-lbl" for="emNote">الملاحظة</label><input id="emNote" /></div>
+        <div class="field full"><label class="field-lbl" for="emDate">التاريخ</label><input id="emDate" type="date" /></div>
+        <button type="button" onclick="window.saveMeterEdit()">حفظ التعديل</button>
+        <button type="button" class="sec" onclick="window.closeEditMeter()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="editPayModal">
+    <div class="modal">
+      <div class="card-title" id="editPayTitle">تعديل المسحوبات / الدفعة</div>
+      <div class="form-grid">
+        <div class="field full"><label class="field-lbl" for="epAmt">المبلغ الجديد</label><input id="epAmt" class="num-in" inputmode="decimal" /></div>
+        <div class="field full"><label class="field-lbl" for="epDate">التاريخ</label><input id="epDate" type="date" /></div>
+        <div class="field full"><label class="field-lbl" for="epNote">ملاحظة / البيان</label><input id="epNote" /></div>
+        <button type="button" onclick="window.savePayEdit()">حفظ التعديل</button>
+        <button type="button" class="sec" onclick="window.closeEditPay()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="reportModal">
+    <div class="modal" style="max-width:640px;background:#fff;color:#111">
+      <div id="reportBody" class="report-sheet"></div>
+      <div class="actions">
+        <button type="button" class="wa-btn" onclick="window.shareReportWhatsApp()">مشاركة واتساب</button>
+        <button type="button" class="danger" onclick="window.closeReport()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button type="button" class="active" data-tab="home" onclick="window.goTab('home')">الرئيسية</button>
+    <button type="button" data-tab="client" onclick="window.goTab('client')">صاحب العمل</button>
+    <button type="button" data-tab="blacksmith" onclick="window.goTab('blacksmith')">الحداد</button>
+    <button type="button" data-tab="carpenter" onclick="window.goTab('carpenter')">النجارين</button>
+  </nav>
+
+  <script>
+    (function () {
+      var TABS_ORDER = [
+        { tab: 'home', title: 'الرئيسية', el: document.getElementById('tab-home') },
+        { tab: 'client', title: 'صاحب العمل', el: document.getElementById('tab-client') },
+        { tab: 'blacksmith', title: 'الحداد', el: document.getElementById('tab-blacksmith') },
+        { tab: 'carpenter', title: 'النجارين', el: document.getElementById('tab-carpenter') }
+      ];
+      var pager = document.getElementById('pager');
+      var navBtns = Array.prototype.slice.call(document.querySelectorAll('.nav button'));
+      var currentTab = 'home';
+
+      function syncHeaderAndNav(tab) {
+        currentTab = tab;
+        var meta = TABS_ORDER.find(function (t) { return t.tab === tab; }) || TABS_ORDER[0];
+        var h1 = document.getElementById('pageTitle');
+        if (h1) h1.textContent = meta.title;
+        var jb = document.getElementById('jobBar');
+        if (jb) jb.style.display = tab === 'carpenter' ? 'none' : 'flex';
+        var openBtn = document.getElementById('btnOpenSettings');
+        if (openBtn) openBtn.classList.remove('hide');
+        for (var i = 0; i < navBtns.length; i++) {
+          navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === tab);
+        }
+        if (window.__syncBadge) window.__syncBadge(tab);
+      }
+
+      window.goTab = function (tab) {
+        var meta = TABS_ORDER.find(function (t) { return t.tab === tab; });
+        if (!meta || !meta.el) return;
+        syncHeaderAndNav(tab);
+        meta.el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+      };
+
+      var scrollTimer = 0;
+      pager.addEventListener('scroll', function () {
+        if (scrollTimer) window.clearTimeout(scrollTimer);
+        scrollTimer = window.setTimeout(function () {
+          var pagerRect = pager.getBoundingClientRect();
+          var centerX = pagerRect.left + pagerRect.width / 2;
+          var closest = TABS_ORDER[0].tab;
+          var bestDist = Infinity;
+          for (var i = 0; i < TABS_ORDER.length; i++) {
+            var r = TABS_ORDER[i].el.getBoundingClientRect();
+            var dist = Math.abs((r.left + r.width / 2) - centerX);
+            if (dist < bestDist) { bestDist = dist; closest = TABS_ORDER[i].tab; }
+          }
+          if (closest !== currentTab) syncHeaderAndNav(closest);
+        }, 60);
+      }, { passive: true });
+
+      window.openSettings = function () { document.getElementById('tab-settings').classList.remove('hide'); };
+      window.closeSettings = function () { document.getElementById('tab-settings').classList.add('hide'); };
+
+      var KEY = 'workshop_multi_v2';
+      var CARP_KEY = 'workshop_carpenters_independent_v1';
+      var CARP_CUR_KEY = 'workshop_carpenters_currency_v1';
+      var CUR = '⃁';
+      var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      var DAYS = [['sat','السبت'],['sun','الأحد'],['mon','الاثنين'],['tue','الثلاثاء'],['wed','الأربعاء'],['thu','الخميس'],['fri','الجمعة']];
+      var db = null, carps = [], carpCur = CUR, selCarp = null, selMonth = new Date().getMonth(), selWeek = 0;
+      var showM = false, showW = false, showBForm = false, showAddCarpForm = false, showCarpRates = false, hideCarpPicker = true;
+      var editPayCtx = null, editMeterCtx = null, editCarpId = null, pendingConfirmFn = null, lastTitle = 'كشف-حساب', lastReport = null;
+
+      function $(id) { return document.getElementById(id); }
+      function num(v) { var n = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/,/g,'').replace(/[^\d.-]/g,'')); return isFinite(n) ? n : 0; }
+      function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+      function todayISO() { return new Date().toISOString().slice(0, 10); }
+      function fmtDate(d) { return d || new Date().toLocaleDateString('en-GB'); }
+      function toast(t) { var b = $('msgBox'); if (!b) return; b.textContent = t; b.style.display = 'block'; clearTimeout(b._t); b._t = setTimeout(function(){ b.style.display = 'none'; }, 2200); }
+
+      function askConfirm(title, text, onYes) {
+        pendingConfirmFn = onYes;
+        if ($('confirmTitle')) $('confirmTitle').textContent = title || 'تأكيد الحذف';
+        if ($('confirmText')) $('confirmText').textContent = text || 'هل أنت متأكد من الحذف النهائي؟';
+        if ($('confirmModal')) $('confirmModal').classList.add('open');
+      }
+      window.cancelConfirm = function () {
+        pendingConfirmFn = null;
+        if ($('confirmModal')) $('confirmModal').classList.remove('open');
+      };
+      if ($('confirmYesBtn')) {
+        $('confirmYesBtn').addEventListener('click', function () {
+          var fn = pendingConfirmFn;
+          window.cancelConfirm();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      function readLS(k, fb) { try { var v = window.localStorage.getItem(k); if (v) return v; } catch (e) {} return fb; }
+      function writeLS(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+
+      window.__syncBadge = function (tab) {
+        if ($('currencyBadge')) $('currencyBadge').textContent = tab === 'carpenter' ? carpCur : (job().currency || CUR);
+      };
+
+      function makeCal() {
+        var c = {};
+        for (var m = 0; m < 12; m++) c[m] = [0,1,2,3].map(function(){ return {sat:'none',sun:'none',mon:'none',tue:'none',wed:'none',thu:'none',fri:'none'}; });
+        return c;
+      }
+      function sumMeters(b) {
+        var extra = (b.meterEntries || []).reduce(function(s, e){ return s + num(e.meters); }, 0);
+        return num(b.metersBase) + extra;
+      }
+      function sumPays(arr) { return (arr || []).reduce(function(s, p){ return s + num(p.amount); }, 0); }
+
+      function normJob(j) {
+        j.currency = j.currency || CUR;
+        j.client = j.client || {};
+        j.client.meterEntries = Array.isArray(j.client.meterEntries) ? j.client.meterEntries : [];
+        j.client.payments = Array.isArray(j.client.payments) ? j.client.payments : [];
+        j.blacksmiths = Array.isArray(j.blacksmiths) ? j.blacksmiths : [];
+        j.logs = Array.isArray(j.logs) ? j.logs : [];
+        j.blacksmiths.forEach(function(b){
+          b.meterEntries = Array.isArray(b.meterEntries) ? b.meterEntries : [];
+          b.payments = Array.isArray(b.payments) ? b.payments : [];
+        });
+        return j;
+      }
+
+      function init() {
+        try { db = JSON.parse(readLS(KEY, '')); } catch (e) { db = null; }
+        if (!db || !Array.isArray(db.jobs) || !db.jobs.length) {
+          var j = normJob({ id: 'j1', currency: CUR, client: { owner: 'صاحب العمل', workType: 'مقاولات', metersBase: 0, meterPrice: 0, agreed: 0, meterEntries: [], payments: [] }, blacksmiths: [], logs: [] });
+          db = { activeJobId: 'j1', jobs: [j] };
+        } else { db.jobs.forEach(normJob); }
+        try { carps = JSON.parse(readLS(CARP_KEY, '[]')); if (!Array.isArray(carps)) carps = []; } catch (e) { carps = []; }
+        carps.forEach(function(c){ c.payments = Array.isArray(c.payments) ? c.payments : []; c.calendar = c.calendar || makeCal(); });
+        carpCur = readLS(CARP_CUR_KEY, CUR) || CUR;
+        save();
+      }
+
+      function job() { return normJob((db && db.jobs && (db.jobs.find(function(x){ return x.id === db.activeJobId; }) || db.jobs[0])) || { currency: CUR, client: {}, blacksmiths: [], logs: [] }); }
+      function recalcClientAgreed(j) {
+        var m = sumMeters(j.client), p = num(j.client.meterPrice);
+        if (m > 0 && p > 0) j.client.agreed = m * p;
+      }
+      function save() {
+        try { writeLS(KEY, JSON.stringify(db)); } catch (e) {}
+        try { writeLS(CARP_KEY, JSON.stringify(carps)); } catch (e) {}
+        try { writeLS(CARP_CUR_KEY, carpCur); } catch (e) {}
+        render();
+      }
+
+      window.openJobPickerModal = function () {
+        var curId = job().id;
+        $('jobsPickList').innerHTML = db.jobs.map(function (x, i) {
+          var active = x.id === curId;
+          return '<button type="button" class="job-pick-item' + (active ? ' active' : '') + '" onclick="window.selectJobAndClose(\'' + x.id + '\')">' +
+            '<span>' + (i + 1) + '. ' + (x.client.owner || 'عمل بدون اسم') + '</span>' +
+            '<span class="muted">' + (x.client.workType || '') + (active ? ' ✓' : '') + '</span>' +
+          '</button>';
+        }).join('');
+        $('jobPickerModal').classList.add('open');
+      };
+      window.closeJobPickerModal = function () { $('jobPickerModal').classList.remove('open'); };
+      window.selectJobAndClose = function (id) { db.activeJobId = id; window.closeJobPickerModal(); save(); };
+
+      window.saveCarpCurrency = function (v) { carpCur = (v || '').trim() || CUR; save(); toast('تم تحديث عملة النجارين'); };
+      window.toggleCarpPicker = function () { hideCarpPicker = !hideCarpPicker; render(); };
+
+      function getMeterList(ctx) {
+        if (!ctx) return null;
+        if (ctx.kind === 'client') return job().client.meterEntries;
+        if (ctx.kind === 'black') {
+          var b = job().blacksmiths.find(function(x){ return x.id === ctx.id; });
+          return b ? b.meterEntries : null;
+        }
+        return null;
+      }
+
+      window.openEditMeter = function (kind, id, idx) {
+        var list = getMeterList({ kind: kind, id: id });
+        if (!list || !list[idx]) return;
+        editMeterCtx = { kind: kind, id: id, idx: idx };
+        var e = list[idx];
+        $('editMeterTitle').textContent = kind === 'client' ? 'تعديل أمتار صاحب العمل' : 'تعديل أمتار الحداد';
+        $('emQty').value = num(e.meters);
+        $('emNote').value = e.note || '';
+        $('emDate').value = /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : todayISO();
+        $('editMeterModal').classList.add('open');
+      };
+      window.closeEditMeter = function () { editMeterCtx = null; $('editMeterModal').classList.remove('open'); };
+      window.saveMeterEdit = function () {
+        if (!editMeterCtx) return;
+        var list = getMeterList(editMeterCtx);
+        if (!list || !list[editMeterCtx.idx]) return;
+        var qty = num($('emQty').value); if (!qty) return;
+        list[editMeterCtx.idx].meters = qty;
+        list[editMeterCtx.idx].note = ($('emNote').value || '').trim() || 'أمتار';
+        list[editMeterCtx.idx].date = fmtDate($('emDate').value);
+        if (editMeterCtx.kind === 'client') recalcClientAgreed(job());
+        window.closeEditMeter(); save(); toast('تم تعديل الأمتار وجمعها');
+      };
+      window.delMeter = function (kind, id, idx) {
+        var list = getMeterList({ kind: kind, id: id });
+        if (!list || !list[idx]) return;
+        var item = list[idx];
+        askConfirm('تأكيد حذف الأمتار', 'هل أنت متأكد من حذف سطر الأمتار (' + fmt(item.meters) + ' م - ' + (item.note || 'أمتار') + ') نهائياً؟', function () {
+          var curList = getMeterList({ kind: kind, id: id });
+          if (!curList || !curList[idx]) return;
+          curList.splice(idx, 1);
+          if (kind === 'client') recalcClientAgreed(job());
+          save(); toast('تم حذف سطر الأمتار');
+        });
+      };
+
+      function renderMeterRows(entries, kind, id) {
+        if (!entries || !entries.length) return '<div class="muted">لا توجد أمتار مضافة.</div>';
+        return entries.map(function(e, i){
+          return '<div class="pay-row">' +
+            '<div class="pay-info"><b>+'+fmt(e.meters)+' م</b> — '+(e.note||'')+' <span class="muted">('+fmtDate(e.date)+')</span></div>' +
+            '<div class="pay-actions">' +
+              '<button type="button" class="sm sec" onclick="window.openEditMeter(\''+kind+'\',\''+(id||'')+'\','+i+')">تعديل</button>' +
+              '<button type="button" class="sm danger" onclick="window.delMeter(\''+kind+'\',\''+(id||'')+'\','+i+')">حذف</button>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      function getPayList(ctx) {
+        if (!ctx) return null;
+        if (ctx.kind === 'client') return job().client.payments;
+        if (ctx.kind === 'black') {
+          var b = job().blacksmiths.find(function(x){ return x.id === ctx.id; });
+          return b ? b.payments : null;
+        }
+        if (ctx.kind === 'carp') {
+          var c = carps.find(function(x){ return x.id === ctx.id; });
+          return c ? c.payments : null;
+        }
+        return null;
+      }
+
+      window.openEditPay = function (kind, id, idx) {
+        var list = getPayList({ kind: kind, id: id });
+        if (!list || !list[idx]) return;
+        editPayCtx = { kind: kind, id: id, idx: idx };
+        var p = list[idx];
+        $('editPayTitle').textContent = kind === 'client' ? 'تعديل دفعة صاحب العمل' : kind === 'black' ? 'تعديل دفعة الحداد' : 'تعديل مسحوبات النجار';
+        $('epAmt').value = num(p.amount);
+        $('epDate').value = /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? p.date : todayISO();
+        $('epNote').value = p.note || '';
+        $('editPayModal').classList.add('open');
+      };
+      window.closeEditPay = function () { editPayCtx = null; $('editPayModal').classList.remove('open'); };
+      window.savePayEdit = function () {
+        if (!editPayCtx) return;
+        var list = getPayList(editPayCtx);
+        if (!list || !list[editPayCtx.idx]) return;
+        var amt = num($('epAmt').value); if (!amt) return;
+        list[editPayCtx.idx].amount = amt;
+        list[editPayCtx.idx].date = fmtDate($('epDate').value);
+        list[editPayCtx.idx].note = ($('epNote').value || '').trim() || 'دفعة';
+        if (editPayCtx.kind !== 'carp') job().logs.unshift({ text: 'تعديل دفعة: ' + list[editPayCtx.idx].note, amount: amt, date: list[editPayCtx.idx].date });
+        window.closeEditPay(); save(); toast('تم تعديل المبلغ');
+      };
+      window.delPay = function (kind, id, idx) {
+        var list = getPayList({ kind: kind, id: id });
+        if (!list || !list[idx]) return;
+        var item = list[idx], unit = kind === 'carp' ? carpCur : (job().currency || CUR);
+        var label = kind === 'carp' ? 'مسحوبات النجار' : kind === 'black' ? 'دفعة الحداد' : 'دفعة صاحب العمل';
+        askConfirm('تأكيد حذف ' + label, 'هل أنت متأكد من حذف (' + fmt(item.amount) + ' ' + unit + ' — ' + (item.note || 'بدون بيان') + ') نهائياً؟', function () {
+          var curList = getPayList({ kind: kind, id: id });
+          if (!curList || !curList[idx]) return;
+          curList.splice(idx, 1); save(); toast('تم حذف السطر');
+        });
+      };
+
+      function renderPayRows(pays, cur, kind, id) {
+        if (!pays || !pays.length) return '<div class="muted">لا توجد مسحوبات/دفعات.</div>';
+        return pays.map(function(p, i){
+          return '<div class="pay-row">' +
+            '<div class="pay-info"><strong>'+fmt(p.amount)+' '+cur+'</strong> — '+p.note+' <span class="muted">('+fmtDate(p.date)+')</span></div>' +
+            '<div class="pay-actions">' +
+              '<button type="button" class="sm sec" onclick="window.openEditPay(\''+kind+'\',\''+(id||'')+'\','+i+')">تعديل</button>' +
+              '<button type="button" class="sm danger" onclick="window.delPay(\''+kind+'\',\''+(id||'')+'\','+i+')">حذف</button>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      function payTable(pays, cur) {
+        if (!pays || !pays.length) return '<tr><td colspan="4">لا توجد مسحوبات/دفعات.</td></tr>';
+        return pays.map(function(p, i){ return '<tr><td>'+(i+1)+'</td><td>'+fmtDate(p.date)+'</td><td>'+(p.note||'دفعة')+'</td><td>'+fmt(p.amount)+' '+cur+'</td></tr>'; }).join('');
+      }
+      function summaryHtml(lines) { return '<div class="report-summary-stack">' + lines.map(function(l){ return '<div>' + l + '</div>'; }).join('') + '</div>'; }
+
+      function buildReportImage(data) {
+        var scale = 2, width = 820, pad = 34;
+        var rowsMeter = data.meterRows || [], rowsPay = data.payRows || [], extraBlocks = data.extraBlocks || [], lines = data.summaryLines || [];
+        var height = 135 + lines.length * 36 + (rowsMeter.length ? (66 + rowsMeter.length * 46) : 0) + (66 + Math.max(1, rowsPay.length) * 46) + (extraBlocks.length ? (56 + extraBlocks.length * 36) : 0) + 40;
+        var canvas = document.createElement('canvas'); canvas.width = width * scale; canvas.height = height * scale;
+        var ctx = canvas.getContext('2d'); ctx.scale(scale, scale);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+        ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        var y = 34;
+        ctx.fillStyle = '#111827'; ctx.font = '800 30px system-ui, -apple-system, sans-serif'; ctx.fillText(data.title, width - pad, y);
+        y += 28; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(width - pad, y); ctx.stroke();
+        y += 26; ctx.fillStyle = '#4b5563'; ctx.font = '600 18px system-ui, -apple-system, sans-serif'; ctx.fillText('التاريخ: ' + new Date().toLocaleDateString('en-GB'), width - pad, y);
+        y += 32; ctx.fillStyle = '#111827'; ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+        lines.forEach(function(line){ ctx.fillText(line, width - pad, y); y += 34; });
+        function drawSectionTitle(label) { y += 8; ctx.fillStyle = '#f3f4f6'; ctx.fillRect(pad, y - 18, width - pad * 2, 36); ctx.fillStyle = '#111827'; ctx.fillRect(width - pad - 6, y - 18, 6, 36); ctx.font = '700 20px system-ui, -apple-system, sans-serif'; ctx.fillText(label, width - pad - 18, y); y += 28; }
+        function drawTable(headers, rows, colWidths) {
+          var xStart = width - pad; ctx.fillStyle = '#eeeeee'; ctx.fillRect(pad, y - 18, width - pad * 2, 38);
+          ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1.2;
+          var x = xStart; ctx.fillStyle = '#111827'; ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+          headers.forEach(function(h, idx){ var w = colWidths[idx]; ctx.strokeRect(x - w, y - 18, w, 38); ctx.fillText(h, x - 12, y); x -= w; });
+          y += 38;
+          rows.forEach(function(r){ var x2 = xStart, totalW = colWidths.reduce(function(a,b){return a+b;},0); ctx.fillStyle = r.bold ? '#f9fafb' : '#ffffff'; ctx.fillRect(pad, y - 18, totalW, 42); ctx.fillStyle = '#111827'; ctx.font = (r.bold ? '700' : '500') + ' 17px system-ui, -apple-system, sans-serif'; r.cells.forEach(function(c, idx){ var w = colWidths[idx]; ctx.strokeRect(x2 - w, y - 18, w, 42); ctx.fillText(String(c), x2 - 12, y); x2 -= w; }); y += 42; });
+          y += 14;
+        }
+        if (rowsMeter.length) { drawSectionTitle('تفصيل الأمتار'); drawTable(['الكمية', 'الملاحظة', 'التاريخ'], rowsMeter, [170, 354, 230]); }
+        if (extraBlocks.length) { drawSectionTitle(data.extraTitle || 'تفاصيل إضافية'); ctx.fillStyle = '#111827'; ctx.font = '600 17px system-ui, -apple-system, sans-serif'; extraBlocks.forEach(function(eb){ ctx.fillText(eb, width - pad, y); y += 32; }); y += 10; }
+        drawSectionTitle(data.payTitle || 'الدفعات');
+        drawTable(['#', 'التاريخ', 'البيان', 'المبلغ'], rowsPay.length ? rowsPay : [{ cells: ['—', '—', 'لا توجد دفعات', '—'] }], [70, 175, 315, 194]);
+        return canvas;
+      }
+
+      function openReport(title, html, reportData) {
+        lastTitle = title; lastReport = reportData;
+        var full = '<h2>'+title+'</h2><div style="font-size:12px;color:#444;margin-bottom:8px">التاريخ: '+new Date().toLocaleDateString('en-GB')+'</div>'+html;
+        if ($('reportBody')) $('reportBody').innerHTML = full;
+        if ($('reportModal')) $('reportModal').classList.add('open');
+      }
+      window.closeReport = function () { if ($('reportModal')) $('reportModal').classList.remove('open'); };
+      window.shareReportWhatsApp = function () {
+        if (!lastReport) return;
+        var canvas = buildReportImage(lastReport);
+        var fileName = (lastTitle || 'كشف-حساب').replace(/[^\u0600-\u06FF\w-]+/g, '_') + '.png';
+        if (canvas.toBlob) canvas.toBlob(function(blob){
+          if (!blob) return;
+          var file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) navigator.share({ title: lastTitle, files: [file] }).catch(function(){});
+          else { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click(); toast('تم حفظ صورة الكشف'); }
+        }, 'image/png');
+      };
+
+      window.shareClientReport = function () {
+        var j = job(), cur = j.currency || CUR, base = num(j.client.metersBase), m = sumMeters(j.client), p = num(j.client.meterPrice);
+        var tot = (m > 0 && p > 0) ? m * p : num(j.client.agreed), paid = sumPays(j.client.payments);
+        var rows = [], canvasMeterRows = [];
+        if (base > 0) { rows.push('<tr><td>' + fmt(base) + ' م</td><td>تمتير أساسي</td><td>—</td></tr>'); canvasMeterRows.push({ cells: [fmt(base) + ' م', 'تمتير أساسي', '—'] }); }
+        (j.client.meterEntries || []).forEach(function(e){ rows.push('<tr><td>+' + fmt(e.meters) + ' م</td><td>' + (e.note || '') + '</td><td>' + fmtDate(e.date) + '</td></tr>'); canvasMeterRows.push({ cells: ['+' + fmt(e.meters) + ' م', e.note || '', fmtDate(e.date)] }); });
+        if (canvasMeterRows.length) canvasMeterRows.push({ bold: true, cells: [fmt(m) + ' م', 'الإجمالي الكلي للأمتار', ''] });
+        var mTable = rows.length ? '<h3>تفصيل الأمتار</h3><table><thead><tr><th>الكمية</th><th>الملاحظة</th><th>التاريخ</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '';
+        var canvasPayRows = (j.client.payments || []).map(function(py, i){ return { cells: [String(i+1), fmtDate(py.date), py.note || 'دفعة', fmt(py.amount) + ' ' + cur] }; });
+        var lines = ['جملة حساب المقاول: ' + fmt(tot) + ' ' + cur, 'الواصل للمقاول: ' + fmt(paid) + ' ' + cur, 'المتبقي للمقاول: ' + fmt(tot - paid) + ' ' + cur];
+        openReport('كشف صاحب العمل: ' + (j.client.owner || '—'), summaryHtml(lines) + mTable + '<h3>الدفعات</h3><table><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>' + payTable(j.client.payments, cur) + '</tbody></table>', { title: 'كشف صاحب العمل: ' + (j.client.owner || '—'), summaryLines: lines, meterRows: canvasMeterRows, payTitle: 'الدفعات', payRows: canvasPayRows });
+      };
+
+      window.shareCarpReport = function (id) {
+        var c = carps.find(function(x){return x.id===id;}); if (!c) return;
+        var earned = 0;
+        for (var m = 0; m < 12; m++) for (var w = 0; w < 4; w++) DAYS.forEach(function(d){ var v = c.calendar[m][w][d[0]]; if (v==='full') earned+=num(c.fullRate); else if (v==='am') earned+=num(c.amRate); else if (v==='pm') earned+=num(c.pmRate); });
+        var paid = sumPays(c.payments);
+        var canvasPayRows = (c.payments || []).map(function(py, i){ return { cells: [String(i+1), fmtDate(py.date), py.note || 'مسحوبات', fmt(py.amount) + ' ' + carpCur] }; });
+        var lines = ['جملة حساب النجار: ' + fmt(earned) + ' ' + carpCur, 'الواصل للنجار: ' + fmt(paid) + ' ' + carpCur, 'المتبقي للنجار: ' + fmt(earned - paid) + ' ' + carpCur];
+        openReport('كشف النجار (مستقل): '+c.name, summaryHtml(lines) + '<h3>المسحوبات</h3><table><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>'+payTable(c.payments, carpCur)+'</tbody></table>', { title: 'كشف النجار (مستقل): ' + c.name, summaryLines: lines, payTitle: 'المسحوبات', payRows: canvasPayRows });
+      };
+
+      window.shareBlackReport = function (id) {
+        var j = job(), b = j.blacksmiths.find(function(x){ return x.id === id; }); if (!b) return;
+        var cur = j.currency || CUR, m = sumMeters(b), tot = m * num(b.price), paid = sumPays(b.payments);
+        var canvasPayRows = (b.payments || []).map(function(py, i){ return { cells: [String(i+1), fmtDate(py.date), py.note || 'دفعة', fmt(py.amount) + ' ' + cur] }; });
+        var lines = ['جملة حساب الحداد: ' + fmt(tot) + ' ' + cur, 'الواصل للحداد: ' + fmt(paid) + ' ' + cur, 'المتبقي للحداد: ' + fmt(tot - paid) + ' ' + cur];
+        openReport('كشف الحداد: ' + b.contractor, summaryHtml(lines) + '<h3>الدفعات</h3><table><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>' + payTable(b.payments, cur) + '</tbody></table>', { title: 'كشف الحداد: ' + b.contractor, summaryLines: lines, payTitle: 'الدفعات', payRows: canvasPayRows });
+      };
+
+      window.shareFullReport = function () {
+        var j = job(), cur = j.currency || CUR, cm = sumMeters(j.client), cp = num(j.client.meterPrice), ctot = (cm>0&&cp>0)?cm*cp:num(j.client.agreed), cpaid = sumPays(j.client.payments);
+        var bkList = j.blacksmiths.map(function(b){ var bm = sumMeters(b), bt = bm*num(b.price), bp = sumPays(b.payments); return b.contractor + ': ' + fmt(bm) + ' م | إجمالي ' + fmt(bt) + ' ' + cur + ' | المتبقي ' + fmt(bt-bp) + ' ' + cur; });
+        var lines = ['جملة حساب المقاول: ' + fmt(ctot) + ' ' + cur, 'الواصل للمقاول: ' + fmt(cpaid) + ' ' + cur, 'المتبقي للمقاول: ' + fmt(ctot - cpaid) + ' ' + cur];
+        openReport('التقرير الكامل — '+(j.client.owner||'العمل'), summaryHtml(lines) + '<h3>الحداد</h3>'+(bkList.map(function(t){return '<div>'+t+'</div>';}).join('')||'لا يوجد'), { title: 'التقرير الكامل — ' + (j.client.owner || 'العمل'), summaryLines: lines, extraTitle: 'الحداد', extraBlocks: bkList.length ? bkList : ['لا يوجد'], payTitle: 'الدفعات', payRows: [] });
+      };
+
+      window.openJobModal = function () { $('newJobModal').classList.add('open'); };
+      window.closeJobModal = function () { $('newJobModal').classList.remove('open'); };
+      window.createJob = function () {
+        var owner = ($('njOwner').value || '').trim() || 'صاحب عمل جديد';
+        var j = normJob({ id: 'j_' + Date.now(), currency: job().currency || CUR, client: { owner: owner, workType: ($('njWorkType').value||'').trim(), metersBase: 0, meterPrice: 0, agreed: 0, meterEntries: [], payments: [] }, blacksmiths: [], logs: [] });
+        db.jobs.push(j); db.activeJobId = j.id; $('njOwner').value = $('njWorkType').value = ''; window.closeJobModal(); save(); toast('تم فتح العمل');
+      };
+
+      window.saveClient = function () {
+        var j = job();
+        j.client.owner = ($('clOwner').value || '').trim();
+        j.client.workType = ($('clWorkType').value || '').trim();
+        j.client.meterPrice = num($('clMeterPrice').value);
+        var m = sumMeters(j.client);
+        j.client.agreed = (m > 0 && j.client.meterPrice > 0) ? m * j.client.meterPrice : num($('clAgreed').value);
+        save(); toast('تم الحفظ');
+      };
+
+      window.addClientMeters = function () {
+        var qty = num($('clAddMetersQty').value); if (!qty) return;
+        var j = job(), note = ($('clAddMetersNote').value || '').trim() || 'أمتار';
+        j.client.meterPrice = num($('clMeterPrice').value) || num(j.client.meterPrice);
+        j.client.meterEntries.unshift({ meters: qty, note: note, date: todayISO() });
+        recalcClientAgreed(j);
+        j.logs.unshift({ text: 'إضافة أمتار ('+note+'): +'+fmt(qty)+' م', amount: qty * num(j.client.meterPrice), date: fmtDate(todayISO()) });
+        $('clAddMetersQty').value = $('clAddMetersNote').value = ''; save(); toast('تم حفظ الأمتار');
+      };
+
+      window.addClientPay = function () {
+        var amt = num($('clPayAmt').value); if (!amt) return;
+        var j = job(), dt = fmtDate($('clPayDate').value), note = ($('clPayNote').value || '').trim() || 'دفعة';
+        j.client.payments.unshift({ amount: amt, note: note, date: dt });
+        j.logs.unshift({ text: 'واصل من صاحب العمل: '+note, amount: amt, date: dt });
+        $('clPayAmt').value = $('clPayNote').value = ''; save(); toast('تم حفظ الدفعة');
+      };
+
+      window.toggleAddCarpForm = function () { showAddCarpForm = !showAddCarpForm; render(); };
+      window.toggleCarpRates = function () { showCarpRates = !showCarpRates; render(); };
+      window.openEditCarp = function (id) { var c = carps.find(function(x){return x.id===id;}); if (!c) return; editCarpId = id; $('ecName').value = c.name || ''; $('ecFull').value = num(c.fullRate); $('ecAm').value = num(c.amRate); $('ecPm').value = num(c.pmRate); $('editCarpModal').classList.add('open'); };
+      window.closeEditCarp = function () { editCarpId = null; $('editCarpModal').classList.remove('open'); };
+      window.saveCarpEdit = function () { var c = carps.find(function(x){return x.id===editCarpId;}); if (!c) return; c.name = ($('ecName').value || '').trim() || c.name; c.fullRate = num($('ecFull').value); c.amRate = num($('ecAm').value); c.pmRate = num($('ecPm').value); window.closeEditCarp(); save(); toast('تم تحديث النجار'); };
+      window.addCarp = function () { var name = ($('cName').value || '').trim(); if (!name) return; var c = { id: 'c_' + Date.now(), name: name, fullRate: num($('cFullRate').value), amRate: num($('cAmRate').value), pmRate: num($('cPmRate').value), calendar: makeCal(), payments: [] }; carps.push(c); selCarp = c.id; showAddCarpForm = false; $('cName').value = $('cFullRate').value = $('cAmRate').value = $('cPmRate').value = ''; save(); toast('تمت إضافة النجار'); };
+      window.pickCarp = function (id) { selCarp = id; hideCarpPicker = true; render(); };
+      window.toggleM = function () { showM = !showM; showW = false; render(); };
+      window.toggleW = function () { showW = !showW; showM = false; render(); };
+      window.pickM = function (m) { selMonth = m; render(); };
+      window.pickW = function (w) { selWeek = w; render(); };
+      window.setDay = function (id, d, v) { var c = carps.find(function(x){return x.id===id;}); if (c) { c.calendar[selMonth][selWeek][d] = v; save(); } };
+      window.payCarp = function (id) { var amtEl = $('carpPayAmt_' + id), dtEl = $('carpPayDate_' + id), noteEl = $('carpPayNote_' + id); var amt = num(amtEl && amtEl.value); if (!amt) return; var c = carps.find(function(x){return x.id===id;}); if (!c) return; c.payments.unshift({ amount: amt, note: ((noteEl && noteEl.value) || '').trim() || 'مسحوبات نجار', date: fmtDate(dtEl && dtEl.value) }); if (amtEl) amtEl.value = ''; if (noteEl) noteEl.value = ''; save(); toast('تم تسجيل المسحوبات'); };
+
+      window.toggleBlackForm = function () { showBForm = !showBForm; render(); };
+      window.addBlack = function () { var name = ($('bName').value || '').trim(); if (!name) return; job().blacksmiths.push({ id: 'b_' + Date.now(), contractor: name, workType: ($('bWorkType').value||'').trim()||'حدادة', metersBase: num($('bMetersBase').value), price: num($('bPrice').value), meterEntries: [], payments: [] }); $('bName').value = $('bWorkType').value = $('bMetersBase').value = $('bPrice').value = ''; showBForm = false; save(); toast('تم حفظ العقد'); };
+      window.addBlackMeters = function (id) { var qty = num($('bkQty_' + id) && $('bkQty_' + id).value); if (!qty) return; var b = job().blacksmiths.find(function(x){return x.id===id;}); if (!b) return; b.meterEntries.unshift({ meters: qty, note: (($('bkMNote_' + id) && $('bkMNote_' + id).value) || '').trim() || 'أمتار إضافية', date: todayISO() }); $('bkQty_' + id).value = ''; if ($('bkMNote_' + id)) $('bkMNote_' + id).value = ''; save(); toast('تمت إضافة أمتار الحداد'); };
+      window.payBlack = function (id) { var amt = num($('bkAmt_' + id) && $('bkAmt_' + id).value); if (!amt) return; var j = job(), b = j.blacksmiths.find(function(x){return x.id===id;}); if (!b) return; var dt = fmtDate($('bkDate_' + id) && $('bkDate_' + id).value), note = (($('bkNote_' + id) && $('bkNote_' + id).value) || '').trim() || 'دفعة حداد'; b.payments.unshift({ amount: amt, note: note, date: dt }); j.logs.unshift({ text: 'الواصل مع الحداد '+b.contractor+': '+note, amount: amt, date: dt }); $('bkAmt_' + id).value = ''; if ($('bkNote_' + id)) $('bkNote_' + id).value = ''; save(); toast('تم تسجيل دفعة الحداد'); };
+
+      window.saveSettings = function () { job().client.owner = ($('setOwner').value||'').trim() || job().client.owner; job().currency = ($('setCurrency').value||'').trim() || CUR; save(); toast('تم الحفظ'); };
+      window.exportBackup = function () { $('jsonBox').value = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), db: db, carps: carps, carpCur: carpCur }, null, 2); toast('تم التصدير'); };
+      window.importBackup = function () { try { var p = JSON.parse($('jsonBox').value); if (p.db) db = p.db; if (p.carps) carps = p.carps; if (p.carpCur) carpCur = p.carpCur; db.jobs.forEach(normJob); carps.forEach(function(c){ c.payments = Array.isArray(c.payments) ? c.payments : []; c.calendar = c.calendar || makeCal(); }); save(); toast('تمت الاستعادة'); } catch (e) { toast('نص غير صالح'); } };
+
+      window.downloadBackupFile = function () {
+        var payload = { version: 2, exportedAt: new Date().toISOString(), db: db, carps: carps, carpCur: carpCur };
+        var jsonText = JSON.stringify(payload, null, 2);
+        if ($('jsonBox')) $('jsonBox').value = jsonText;
+        var blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+        var fileName = 'hisab-muqawalat-backup-' + todayISO() + '.json';
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+        toast('تم تحميل ملف النسخة الاحتياطية');
+      };
+
+      window.importBackupFile = function (input) {
+        var file = input && input.files && input.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var p = JSON.parse(String(e.target.result || ''));
+            if (p.db && Array.isArray(p.db.jobs)) db = p.db;
+            if (Array.isArray(p.carps)) carps = p.carps;
+            if (p.carpCur) carpCur = p.carpCur;
+            if (db && Array.isArray(db.jobs)) db.jobs.forEach(normJob);
+            if (Array.isArray(carps)) {
+              carps.forEach(function (c) {
+                c.payments = Array.isArray(c.payments) ? c.payments : [];
+                c.calendar = c.calendar || makeCal();
+              });
+            }
+            save();
+            toast('تمت استعادة البيانات (أصحاب العمل + النجارين)');
+          } catch (err) {
+            toast('ملف JSON غير صالح');
+          } finally {
+            input.value = '';
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      function render() {
+        try {
+          var j = job(), cur = j.currency || CUR;
+          window.__syncBadge(currentTab);
+          var idx = db.jobs.findIndex(function(x){ return x.id === j.id; });
+          if ($('jobCounter')) $('jobCounter').textContent = (idx + 1) + '/' + db.jobs.length;
+          if ($('jobPickerLabel')) $('jobPickerLabel').textContent = 'أصحاب العمل: ' + (j.client.owner || 'عمل');
+
+          var cm = sumMeters(j.client), cp = num(j.client.meterPrice);
+          var agreed = (cm > 0 && cp > 0) ? cm * cp : num(j.client.agreed);
+          var paid = sumPays(j.client.payments);
+
+          if ($('hOwnerName')) $('hOwnerName').textContent = j.client.owner || '—';
+          if ($('hWorkType')) $('hWorkType').textContent = j.client.workType || '—';
+          if ($('hClientAgreed')) $('hClientAgreed').textContent = fmt(agreed) + ' ' + cur;
+          if ($('hClientMeters')) $('hClientMeters').textContent = fmt(cm) + ' م';
+          if ($('hClientPaid')) $('hClientPaid').textContent = fmt(paid) + ' ' + cur;
+          if ($('hClientDue')) $('hClientDue').textContent = fmt(agreed - paid) + ' ' + cur;
+          if ($('hLogs')) $('hLogs').innerHTML = (j.logs||[]).length ? j.logs.slice(0,8).map(function(l){ return '<div class="pay-row"><div class="pay-info">'+l.text+' <span class="muted">('+l.date+')</span></div><strong>'+fmt(l.amount)+' '+cur+'</strong></div>'; }).join('') : 'لا توجد حركات بعد.';
+
+          if ($('clOwner')) $('clOwner').value = j.client.owner || '';
+          if ($('clWorkType')) $('clWorkType').value = j.client.workType || '';
+          if ($('clMeterPrice')) $('clMeterPrice').value = j.client.meterPrice || '';
+          if ($('clAgreed')) $('clAgreed').value = agreed || '';
+          if ($('clPayDate') && !$('clPayDate').value) $('clPayDate').value = todayISO();
+          if ($('clStatAgreed')) $('clStatAgreed').textContent = fmt(agreed) + ' ' + cur;
+          if ($('clStatMeters')) $('clStatMeters').textContent = fmt(cm) + ' م';
+          if ($('clStatPaid')) $('clStatPaid').textContent = fmt(paid) + ' ' + cur;
+          if ($('clStatDue')) $('clStatDue').textContent = fmt(agreed - paid) + ' ' + cur;
+          if ($('clMeterEntriesList')) $('clMeterEntriesList').innerHTML = renderMeterRows(j.client.meterEntries, 'client', '');
+          if ($('clPaymentsList')) $('clPaymentsList').innerHTML = renderPayRows(j.client.payments, cur, 'client', '');
+
+          if ($('carpCurInput') && document.activeElement !== $('carpCurInput')) $('carpCurInput').value = carpCur;
+          var caf = $('carpAddFormWrap'); if (caf) caf.classList.toggle('hide', !showAddCarpForm);
+          var ac = carps.find(function(c){return c.id===selCarp;}) || carps[0];
+          if (ac) selCarp = ac.id;
+          if ($('carpPickerBox')) {
+            if (!carps.length) {
+              $('carpPickerBox').innerHTML = '<div class="muted">لا يوجد نجارون مضافون بعد.</div>';
+            } else {
+              $('carpPickerBox').innerHTML =
+                '<div class="item-head" style="margin-bottom:'+(hideCarpPicker?'0':'10px')+'">' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+                    '<span class="card-title" style="margin:0">اختر نجار</span>' +
+                    (hideCarpPicker ? '<span class="carp-active-pill">'+(ac?ac.name:'—')+'</span>' : '') +
+                  '</div>' +
+                  '<button type="button" class="sm sec" onclick="window.toggleCarpPicker()">'+(hideCarpPicker?'إظهار القائمة':'إخفاء القائمة')+'</button>' +
+                '</div>' +
+                (hideCarpPicker ? '' : '<div class="names-grid">'+carps.map(function(c){ return '<button type="button" class="name-btn'+(c.id===selCarp?' active':'')+'" onclick="window.pickCarp(\''+c.id+'\')">'+c.name+'</button>'; }).join('')+'</div>');
+            }
+          }
+          if (!ac) { if ($('carpDetailCard')) $('carpDetailCard').classList.add('hide'); }
+          else if ($('carpDetailCard')) {
+            $('carpDetailCard').classList.remove('hide');
+            var earned = 0;
+            for (var m = 0; m < 12; m++) for (var w = 0; w < 4; w++) DAYS.forEach(function(d){ var v = ac.calendar[m][w][d[0]]; if (v==='full') earned+=num(ac.fullRate); else if (v==='am') earned+=num(ac.amRate); else if (v==='pm') earned+=num(ac.pmRate); });
+            var cpaid = sumPays(ac.payments), rem = earned - cpaid, wk = ac.calendar[selMonth][selWeek];
+            $('carpDetailCard').innerHTML =
+              '<div class="item-head"><strong>'+ac.name+'</strong><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="sm sec" onclick="window.toggleCarpRates()">'+(showCarpRates?'إخفاء التسعيرات':'التسعيرات')+'</button><button type="button" class="sm sec" onclick="window.openEditCarp(\''+ac.id+'\')">تعديل الاسم والتسعيرات</button><span class="wa-wrap"><button type="button" class="sm wa-btn" onclick="window.shareCarpReport(\''+ac.id+'\')">مشاركة واتساب</button></span></div></div>' +
+              (showCarpRates ? '<div class="kpis"><div class="kpi"><span>يوم كامل</span><strong>'+fmt(ac.fullRate)+' '+carpCur+'</strong></div><div class="kpi"><span>نص نهار صباح</span><strong>'+fmt(ac.amRate)+' '+carpCur+'</strong></div><div class="kpi full"><span>نص نهار مساء</span><strong>'+fmt(ac.pmRate)+' '+carpCur+'</strong></div></div>' : '') +
+              '<div class="due-hero'+(rem < 0 ? ' is-negative' : '')+'"><div><div class="muted">المتبقي للنجار</div><div class="big">'+fmt(rem)+' '+carpCur+'</div></div><div class="muted" style="text-align:left"><div>المستحق: <b>'+fmt(earned)+'</b></div><div>المسحوبات: <b>'+fmt(cpaid)+'</b></div></div></div>' +
+              '<div class="mw-row"><button type="button" class="sec" onclick="window.toggleM()">'+(showM?'إخفاء الشهور':'الشهور ('+MONTHS[selMonth]+')')+'</button><button type="button" class="sec" onclick="window.toggleW()">'+(showW?'إخفاء الأسابيع':'الأسبوع '+(selWeek+1))+'</button></div>' +
+              (showM ? '<div class="months-grid">'+MONTHS.map(function(m,i){return '<button type="button" class="month-btn'+(i===selMonth?' active':'')+'" onclick="window.pickM('+i+')">'+m+'</button>';}).join('')+'</div>' : '') +
+              (showW ? '<div class="weeks-tabs">'+[0,1,2,3].map(function(w){return '<button type="button" class="week-btn'+(w===selWeek?' active':'')+'" onclick="window.pickW('+w+')">أسبوع '+(w+1)+'</button>';}).join('')+'</div>' : '') +
+              '<table class="week-table">'+DAYS.map(function(d){var v=wk[d[0]]; return '<tr><td>'+d[1]+'</td><td><select onchange="window.setDay(\''+ac.id+'\',\''+d[0]+'\',this.value)"><option value="none"'+(v==='none'?' selected':'')+'>—</option><option value="full"'+(v==='full'?' selected':'')+'>يوم كامل</option><option value="am"'+(v==='am'?' selected':'')+'>صباح</option><option value="pm"'+(v==='pm'?' selected':'')+'>مساء</option></select></td></tr>';}).join('')+'</table>' +
+              '<div class="payments-isolated"><div class="form-grid"><div class="field"><label class="field-lbl">المسحوبات</label><input id="carpPayAmt_'+ac.id+'" class="num-in in-amber" inputmode="decimal" placeholder="مبلغ المسحوبات" /></div><div class="field"><label class="field-lbl">التاريخ</label><input id="carpPayDate_'+ac.id+'" type="date" value="'+todayISO()+'" /></div><div class="field full"><label class="field-lbl">ملاحظة / البيان</label><input id="carpPayNote_'+ac.id+'" placeholder="ملاحظة / البيان" /></div><button type="button" class="full" onclick="window.payCarp(\''+ac.id+'\')">حفظ المسحوبات</button></div>' +
+              '<div class="pay-list">'+renderPayRows(ac.payments, carpCur, 'carp', ac.id)+'</div></div>';
+          }
+
+          var bw = $('blackAddFormWrap'); if (bw) bw.classList.toggle('hide', !showBForm);
+          if ($('blackList')) $('blackList').innerHTML = (j.blacksmiths||[]).map(function(b){
+            var bm = sumMeters(b), tot = bm * num(b.price), bpaid = sumPays(b.payments);
+            return '<div class="item"><div class="item-head"><strong>'+b.contractor+'</strong><div style="display:flex;gap:6px;align-items:center"><span class="badge">'+b.workType+'</span><span class="wa-wrap"><button type="button" class="sm wa-btn" onclick="window.shareBlackReport(\''+b.id+'\')">مشاركة واتساب</button></span></div></div>' +
+              '<div class="kpis"><div class="kpi" style="border-color:rgba(167,139,250,.45)"><span>كامل الأمتار</span><strong style="color:#c4b5fd">'+fmt(bm)+' م</strong></div><div class="kpi" style="border-color:rgba(251,191,36,.45)"><span>سعر المتر</span><strong style="color:#fde68a">'+fmt(b.price)+' '+cur+'</strong></div><div class="kpi" style="border-color:rgba(56,189,248,.45)"><span>الإجمالي</span><strong style="color:#7dd3fc">'+fmt(tot)+' '+cur+'</strong></div><div class="kpi" style="border-color:rgba(251,191,36,.45)"><span>الواصل مع الحداد</span><strong style="color:#fde68a">'+fmt(bpaid)+' '+cur+'</strong></div><div class="kpi full" style="border-color:rgba(34,197,94,.55)"><span>المتبقي للحداد</span><strong style="color:#86efac">'+fmt(tot-bpaid)+' '+cur+'</strong></div></div>' +
+              '<div class="zone-box zone-meters"><div class="form-grid"><div class="field"><label class="field-lbl">أمتار جديدة</label><input id="bkQty_'+b.id+'" class="num-in in-purple" inputmode="decimal" placeholder="أمتار جديدة" /></div><div class="field"><label class="field-lbl">ملاحظة الأمتار</label><input id="bkMNote_'+b.id+'" placeholder="ملاحظة الأمتار" /></div><button type="button" class="full" onclick="window.addBlackMeters(\''+b.id+'\')">حفظ الأمتار</button></div>' +
+              '<div class="pay-list">'+renderMeterRows(b.meterEntries, 'black', b.id)+'</div></div>' +
+              '<div class="payments-isolated"><div class="form-grid"><div class="field"><label class="field-lbl">مبلغ الدفعة</label><input id="bkAmt_'+b.id+'" class="num-in in-amber" inputmode="decimal" placeholder="مبلغ الدفعة" /></div><div class="field"><label class="field-lbl">التاريخ</label><input id="bkDate_'+b.id+'" type="date" value="'+todayISO()+'" /></div><div class="field full"><label class="field-lbl">ملاحظة / المرحلة</label><input id="bkNote_'+b.id+'" placeholder="ملاحظة / المرحلة" /></div><button type="button" class="full" onclick="window.payBlack(\''+b.id+'\')">حفظ الدفعة</button></div>' +
+              '<div class="pay-list">'+renderPayRows(b.payments, cur, 'black', b.id)+'</div></div></div>';
+          }).join('');
+
+          if ($('setOwner')) $('setOwner').value = j.client.owner || '';
+          if ($('setCurrency')) $('setCurrency').value = cur;
+        } catch (e) {}
+      }
+
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
